@@ -1223,6 +1223,12 @@ class Pow(Expr):
             return None
         dbase = self.base.diff(s)
         dexp = self.exp.diff(s)
+        if (dexp is S.Zero and self.exp.is_number and not self.exp.is_Number
+                and self.exp.is_finite):
+            if self.exp.is_zero or dbase is S.Zero:
+                return S.Zero
+            if self.exp.is_zero is False:
+                return self.exp * self.base**(self.exp - 1) * dbase
 
         return self * (dexp * log(self.base) + dbase * self.exp/self.base)
 

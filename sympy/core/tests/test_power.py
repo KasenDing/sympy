@@ -3,11 +3,12 @@ from __future__ import annotations
 import pytest
 
 from sympy.core import (
-    Basic, Rational, Symbol, S, Float, Integer, Mul, Number, Pow,
+    Basic, E, Rational, Symbol, S, Float, Integer, Mul, Number, Pow,
     Expr, I, nan, pi, symbols, oo, zoo, N)
 from sympy.core.parameters import global_parameters
 from sympy.core.tests.test_evalf import NS
 from sympy.core.function import expand_multinomial
+from sympy.functions.elementary.complexes import Abs, sign
 from sympy.functions.elementary.miscellaneous import sqrt, cbrt
 from sympy.functions.elementary.exponential import exp, log
 from sympy.functions.special.error_functions import erf
@@ -690,3 +691,33 @@ def test_issue_28219():
     assert Pow(S.Zero, -1, evaluate=False).as_real_imag() == (S.NaN, S.NaN)
     x = Symbol('x', real=True)
     assert Pow(x, -1, evaluate=False).as_real_imag() == (1/x, S.Zero)
+
+
+def test_issue_8108():
+    xr = Symbol('x', real=True)
+    g = (Abs(xr)**E).diff(xr)
+    assert g == E*Abs(xr)**(E - 1)*sign(xr)
+    assert g.subs(xr, 0) == 0
+
+    g_pi = (Abs(xr)**pi).diff(xr)
+    assert g_pi == pi*Abs(xr)**(pi - 1)*sign(xr)
+    assert g_pi.subs(xr, 0) == 0
+
+    g_s2 = (Abs(xr)**sqrt(2)).diff(xr)
+    assert g_s2 == sqrt(2)*Abs(xr)**(sqrt(2) - 1)*sign(xr)
+    assert g_s2.subs(xr, 0) == 0
+
+    assert (Abs(xr)**(E/3)).diff(xr).subs(xr, 0) is nan
+
+    assert (x**E).diff(x) == E*x**(E - 1)
+    assert (x**E).diff(x).subs(x, 0) == 0
+    assert (x**E).diff(x, 2) == E*(E - 1)*x**(E - 2)
+    assert (x**E).diff(x, 2).subs(x, 0) == 0
+    assert (x**E).diff(x, 3).subs(x, 0) is zoo
+    assert (x**(E + 1)).diff(x) == (E + 1)*x**E
+    assert (x**(1 - E)).diff(x) == (1 - E)*x**(-E)
+    assert ((x + 1)**E).diff(x).subs(x, -1) == 0
+    assert (x**(E/3)).diff(x).subs(x, 0) is zoo
+    assert (x**I).diff(x) == I*x**(I - 1)
+    assert (x**oo).diff(x) == oo*x**oo
+    assert (x**x).diff(x) == x**x*(log(x) + 1)
